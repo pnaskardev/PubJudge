@@ -1,7 +1,7 @@
 package user_handlers
 
 import (
-	"fmt"
+	"errors"
 	"net/http"
 	"time"
 
@@ -22,17 +22,6 @@ func Login(service user.Service) fiber.Handler {
 		if err := c.BodyParser(&input); err != nil {
 			return presenter.BadRequest(c, "Invalid Payload")
 		}
-		fmt.Printf("Username: %s, Password: %s\n", input.Username, input.Password)
-
-		pass := input.Password
-
-		fmt.Println(pass)
-
-		// if username != "ender" || pass != "ender" {
-		// 	return presenter.BadRequest(c, "Invalid Payload")
-		// }
-
-		// need to check in the db if the user is there or not
 		user, err := service.FetchUser(&input)
 		if user == nil || err != nil {
 			return presenter.LoginError(c, err)
@@ -72,8 +61,14 @@ func AddUser(service user.Service) fiber.Handler {
 			return presenter.BadRequest(c, "Please provide all fields")
 		}
 
-		// creating the user model
-		hashedPassword, _ := bcrypt.GenerateFromPassword([]byte(requestBody.Password), bcrypt.DefaultCost)
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(requestBody.Password), bcrypt.DefaultCost)
+		if errors.Is(err, bcrypt.ErrPasswordTooLong) {
+			return presenter.BadRequest(c, "Password must be at most 72 bytes")
+		}
+		if err != nil {
+			c.Status(http.StatusInternalServerError)
+			return c.JSON(presenter.UserErrorResponse(err))
+		}
 		user := entities.User{
 			Firstname: requestBody.Firstname,
 			Lastname:  requestBody.Lastname,

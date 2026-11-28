@@ -1,1 +1,22 @@
-*/.env
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output (air writes to tmp/, `go build` writes the module name)
+tmp/
+gateway/gateway
+worker/worker
+*.exe
+*.test
+*.out
+coverage.*
+
+# Logs
+*.log
+
+# Editor / OS
+.idea/
+*.swp
+*~
+.DS_Store

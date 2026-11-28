@@ -9,12 +9,31 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/joho/godotenv"
 	"github.com/pnaskardev/pubjudge/gateway/api/routes"
 	"github.com/pnaskardev/pubjudge/gateway/config"
 )
 
 const idleTimeout = 5 * time.Second
+
+// newApp builds the Fiber app with global middleware; routes are added by the caller.
+func newApp() *fiber.App {
+	app := fiber.New(fiber.Config{Prefork: true})
+
+	// A handler panic becomes a 500 instead of killing the process.
+	app.Use(recover.New())
+
+	app.Use(func(c *fiber.Ctx) error {
+		start := time.Now()
+		err := c.Next()
+		duration := time.Since(start)
+		c.Append("Server-Timing", "app;dur="+duration.String())
+		return err
+	})
+
+	return app
+}
 
 func main() {
 
@@ -29,15 +48,7 @@ func main() {
 		panic("Some Error Occured")
 	}
 
-	app := fiber.New()
-
-	app.Use(func(c *fiber.Ctx) error {
-		start := time.Now()
-		err := c.Next()
-		duration := time.Since(start)
-		c.Append("Server-Timing", "app;dur="+duration.String())
-		return err
-	})
+	app := newApp()
 
 	// populate all routes
 	routes.NewRoute(app, deps).SetupRoutes()
