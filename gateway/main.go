@@ -29,7 +29,7 @@ func main() {
 		panic("Some Error Occured")
 	}
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{Prefork: true})
 
 	app.Use(func(c *fiber.Ctx) error {
 		start := time.Now()
