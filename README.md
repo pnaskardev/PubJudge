@@ -76,7 +76,40 @@ PubJudge is cloud-native and optimized for Kubernetes:
 
 ## 🧪 Running Locally
 
+### Whole stack in Docker
+
 ```bash
-git clone https://github.com/pnaskardev/pubjudge.git
-cd pubjudge
-go run main.go
+docker compose up --build -d   # redis, mongo, gateway (:3000), worker
+./scripts/smoke.sh             # health, register, login, submit, worker received it
+docker compose logs -f worker
+docker compose down            # stop; add -v to wipe Mongo/Redis data
+```
+
+Code changes need `docker compose up --build -d` again (no hot reload in containers).
+Containers take their config from `docker-compose.yml`; your `.env` files are never read by them.
+
+### Go on the host with `air`, deps in Docker
+
+```bash
+docker compose up -d redis mongo
+cd gateway && air -c .air.linux.conf    # in another shell: cd worker && go run .
+```
+
+Each module reads `<module>/.env` (optional; real env vars work too):
+
+| Variable | gateway | worker | Local value |
+|---|---|---|---|
+| `MONGO_URI` | yes | – | `mongodb://127.0.0.1:27017` (Atlas: its `mongodb+srv://...` string) |
+| `REDIS_HOST` | yes | yes | `127.0.0.1` |
+| `REDIS_PORT` | yes | yes | `6379` |
+| `REDIS_USERNAME` | yes | yes | `default` |
+| `REDIS_PASSWORD` | yes | yes | `localdev` |
+| `REDIS_DATABASE` | yes | yes | `0` |
+
+A missing variable stops the binary at startup and names the variable.
+
+### Tests
+
+```bash
+go test ./gateway/... ./worker/...
+```

@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"os/signal"
@@ -37,10 +39,9 @@ func newApp() *fiber.App {
 
 func main() {
 
-	err := godotenv.Load()
-
-	if err != nil {
-		panic("ENV variables not loaded")
+	// Containers get their env from compose; a .env file is only for host runs.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		panic(fmt.Sprintf("loading .env: %v", err))
 	}
 	deps, err := config.Init()
 

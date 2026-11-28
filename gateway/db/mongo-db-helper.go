@@ -3,7 +3,6 @@ package mongo_db
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"sync"
 
 	mongo_types "github.com/pnaskardev/pubjudge/gateway/types/mongo_types"
@@ -22,11 +21,8 @@ var (
 
 func ConnectToMongoDB(params *mongo_types.MongoClientConnectionParams) (*mongo_types.MongoClientStruct, error) {
 
-	uri := fmt.Sprintf("mongodb+srv://%s:%s@%s/?retryWrites=true&w=majority",
-		url.QueryEscape(params.Username), url.QueryEscape(params.Password), params.Host)
-	// Use the SetServerAPIOptions() method to set the version of the Stable API on the client
 	serverAPI := options.ServerAPI(options.ServerAPIVersion1)
-	opts := options.Client().ApplyURI(uri).SetServerAPIOptions(serverAPI)
+	opts := options.Client().ApplyURI(params.URI).SetServerAPIOptions(serverAPI)
 
 	// Create a new client and connect to the server
 	// client, err := mongo.Connect(opts)

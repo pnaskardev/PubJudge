@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/joho/godotenv"
@@ -20,18 +23,21 @@ var (
 )
 
 func main() {
-	err := godotenv.Load()
-
-	if err != nil {
-		panic("ENV variables not loaded")
+	// Containers get their env from compose; a .env file is only for host runs.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		panic(fmt.Sprintf("loading .env: %v", err))
 	}
 	deps, err := config.Init()
 	if err != nil {
 		panic("Some Error Occured")
 	}
 
-	// handle Stream Events
-	// simple while loop
+	// The gateway also creates the group, but the worker may start first on an empty Redis.
+	groupErr := deps.Cache.Client.XGroupCreateMkStream(context.Background(), stream, group, "$").Err()
+	if groupErr != nil && !strings.Contains(groupErr.Error(), "BUSYGROUP") {
+		panic(fmt.Sprintf("creating consumer group %s on stream %s: %v", group, stream, groupErr))
+	}
+
 	for {
 		messages, err := deps.Cache.Client.XReadGroup(context.Background(), &redis.XReadGroupArgs{
 			Group:    group,

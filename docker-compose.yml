@@ -1,0 +1,55 @@
+# Local stack: `docker compose up --build`. Deps only (for `air` on the host): `docker compose up redis mongo`.
+# Credentials here are local-only and not secrets; real ones stay in the ignored .env files.
+name: pubjudge
+
+x-redis-env: &redis-env
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_USERNAME: default
+  REDIS_PASSWORD: localdev
+  REDIS_DATABASE: "0"
+
+services:
+  redis:
+    image: redis:8.0
+    command: ["redis-server", "--requirepass", "localdev", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "localdev", "--no-auth-warning", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  mongo:
+    image: mongo:8.0
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+  gateway:
+    build: { context: ., args: { SERVICE: gateway } }
+    init: true # Fiber prefork children exit when their parent is PID 1
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      <<: *redis-env
+      MONGO_URI: mongodb://mongo:27017
+    depends_on:
+      redis: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+
+  worker:
+    build: { context: ., args: { SERVICE: worker } }
+    restart: unless-stopped
+    environment: *redis-env
+    depends_on:
+      redis: { condition: service_healthy }
+
+volumes:
+  redis-data:
+  mongo-data:
