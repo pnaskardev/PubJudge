@@ -9,12 +9,10 @@ import (
 )
 
 type AppConfig struct {
-	Mongo types.MongoClientConnectionParams
 	Redis types.RedisClientConnectionParams
 }
 
 type App struct {
-	Db    *types.MongoClientStruct
 	Cache *types.RedisClientStruct
 }
 
@@ -28,10 +26,6 @@ func getEnvOrPanic(key string) string {
 
 func loadConfig() *AppConfig {
 	return &AppConfig{
-		Mongo: types.MongoClientConnectionParams{
-			Username: getEnvOrPanic("MONGO_USERNAME"),
-			Password: getEnvOrPanic("MONGO_PASSWORD"),
-		},
 		Redis: types.RedisClientConnectionParams{
 			Username: getEnvOrPanic("REDIS_USERNAME"),
 			Password: getEnvOrPanic("REDIS_PASSWORD"),
@@ -46,17 +40,12 @@ func Init() (*App, error) {
 
 	config := loadConfig()
 
-	// mongo_connection_result, err := mongo_db.ConnectToMongoDB(&config.Mongo)
-	// if mongo_connection_result == nil || err != nil {
-	// 	panic("Mongo Connection Failed")
-	// }
-
 	redis_connnection_result, err := cache.NewRedisClient(&config.Redis)
 	if redis_connnection_result == nil || err != nil {
 		panic("Redis Connection Failed")
 	}
 
-	return &App{Db: nil, Cache: redis_connnection_result}, nil
+	return &App{Cache: redis_connnection_result}, nil
 
 }
 

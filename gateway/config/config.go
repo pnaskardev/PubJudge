@@ -31,9 +31,7 @@ func getEnvOrPanic(key string) string {
 func loadConfig() *AppConfig {
 	return &AppConfig{
 		Mongo: mongo_types.MongoClientConnectionParams{
-			Username: getEnvOrPanic("MONGO_USERNAME"),
-			Password: getEnvOrPanic("MONGO_PASSWORD"),
-			Host:     getEnvOrPanic("MONGO_HOST"),
+			URI: getEnvOrPanic("MONGO_URI"),
 		},
 		Redis: redis_types.RedisClientConnectionParams{
 			Username: getEnvOrPanic("REDIS_USERNAME"),
